@@ -1,0 +1,278 @@
+@baseUrl = http://localhost:8080
+@contentType = application/json
+
+### Login admin
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "admin@supportflow.com",
+  "password": "password123"
+}
+
+### Login manager
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "manager@supportflow.com",
+  "password": "password123"
+}
+
+### Login agent Ana
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "agent.ana@supportflow.com",
+  "password": "password123"
+}
+
+### Login agent Luis
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "agent.luis@supportflow.com",
+  "password": "password123"
+}
+
+### Login customer ACME
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "cliente.acme@acme.com",
+  "password": "password123"
+}
+
+### Login customer GLOBEX
+POST {{baseUrl}}/api/auth/login
+Content-Type: {{contentType}}
+
+{
+  "email": "cliente.globex@globex.com",
+  "password": "password123"
+}
+
+### Variables manuales
+@adminToken = REPLACE_ADMIN_TOKEN
+@managerToken = REPLACE_MANAGER_TOKEN
+@agentAnaToken = REPLACE_AGENT_ANA_TOKEN
+@agentLuisToken = REPLACE_AGENT_LUIS_TOKEN
+@customerAcmeToken = REPLACE_CUSTOMER_ACME_TOKEN
+@customerGlobexToken = REPLACE_CUSTOMER_GLOBEX_TOKEN
+@newTicketId = 8
+
+### Consultar customers
+GET {{baseUrl}}/api/customers
+Authorization: Bearer {{managerToken}}
+
+### Consultar products
+GET {{baseUrl}}/api/products
+Authorization: Bearer {{managerToken}}
+
+### Consultar environments
+GET {{baseUrl}}/api/environments
+Authorization: Bearer {{managerToken}}
+
+### Crear ticket estándar como customer ACME
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{customerAcmeToken}}
+Content-Type: {{contentType}}
+
+{
+  "customerId": 1,
+  "productId": 1,
+  "environmentId": 1,
+  "title": "No puedo emitir nota de credito",
+  "description": "El sistema devuelve error 500 al emitir una nota de credito en produccion.",
+  "type": "INCIDENT",
+  "priority": "P2_HIGH"
+}
+
+### Crear ticket critico
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "customerId": 1,
+  "productId": 1,
+  "environmentId": 1,
+  "title": "Caida total de facturacion",
+  "description": "No hay emision de comprobantes en produccion.",
+  "type": "INCIDENT",
+  "priority": "P1_CRITICAL"
+}
+
+### Crear ticket para customer suspendido usando environment
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "customerId": 3,
+  "productId": 1,
+  "environmentId": 5,
+  "title": "Revision de tenant suspendido",
+  "description": "Se necesita evaluar un incidente reportado por operaciones.",
+  "type": "QUESTION",
+  "priority": "P3_MEDIUM"
+}
+
+### Crear ticket sobre producto deprecated
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "customerId": 1,
+  "productId": 3,
+  "title": "Reporte legacy no disponible",
+  "description": "El cliente solicita soporte sobre el modulo legado de reportes.",
+  "type": "SERVICE_REQUEST",
+  "priority": "P4_LOW"
+}
+
+### Crear ticket usando environment de otro customer
+POST {{baseUrl}}/api/tickets
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "customerId": 1,
+  "productId": 2,
+  "environmentId": 3,
+  "title": "Prueba de integracion cruzada",
+  "description": "Se necesita revisar un caso asociado a un environment distinto.",
+  "type": "INCIDENT",
+  "priority": "P2_HIGH"
+}
+
+### Triage como manager
+PATCH {{baseUrl}}/api/tickets/{{newTicketId}}/triage
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "priority": "P1_CRITICAL",
+  "type": "INCIDENT",
+  "internalNote": "Se confirma impacto productivo y se prioriza la atencion."
+}
+
+### Asignar ticket a agente
+PATCH {{baseUrl}}/api/tickets/{{newTicketId}}/assign
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "assigneeUserId": 3
+}
+
+### Intentar asignar ticket a usuario no agente
+PATCH {{baseUrl}}/api/tickets/2/assign
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "assigneeUserId": 5
+}
+
+### Iniciar ticket como agente asignado
+PATCH {{baseUrl}}/api/tickets/{{newTicketId}}/start
+Authorization: Bearer {{agentAnaToken}}
+
+### Iniciar ticket existente asignado a otro agente
+PATCH {{baseUrl}}/api/tickets/4/start
+Authorization: Bearer {{agentAnaToken}}
+
+### Iniciar ticket triaged
+PATCH {{baseUrl}}/api/tickets/2/start
+Authorization: Bearer {{managerToken}}
+
+### Iniciar ticket cerrado
+PATCH {{baseUrl}}/api/tickets/7/start
+Authorization: Bearer {{managerToken}}
+
+### Poner ticket en espera
+PATCH {{baseUrl}}/api/tickets/{{newTicketId}}/waiting-customer
+Authorization: Bearer {{agentAnaToken}}
+Content-Type: {{contentType}}
+
+{
+  "publicComment": "Necesitamos captura del error y el identificador exacto de la transaccion."
+}
+
+### Resolver ticket en progreso
+PATCH {{baseUrl}}/api/tickets/4/resolve
+Authorization: Bearer {{agentLuisToken}}
+Content-Type: {{contentType}}
+
+{
+  "publicComment": "Se reproceso la cola de sincronizacion y el dashboard volvio a quedar consistente."
+}
+
+### Cerrar ticket resuelto
+PATCH {{baseUrl}}/api/tickets/6/close
+Authorization: Bearer {{customerGlobexToken}}
+
+### Cancelar ticket open como customer
+PATCH {{baseUrl}}/api/tickets/1/cancel
+Authorization: Bearer {{customerAcmeToken}}
+
+### Consultar tickets como manager con filtros
+GET {{baseUrl}}/api/tickets?status=ASSIGNED&assignedToId=3
+Authorization: Bearer {{managerToken}}
+
+### Consultar tickets como customer ACME
+GET {{baseUrl}}/api/tickets
+Authorization: Bearer {{customerAcmeToken}}
+
+### Consultar ticket por id como customer
+GET {{baseUrl}}/api/tickets/4
+Authorization: Bearer {{customerAcmeToken}}
+
+### Consultar comentarios de un ticket
+GET {{baseUrl}}/api/tickets/5/comments
+Authorization: Bearer {{customerAcmeToken}}
+
+### Crear comentario publico como customer
+POST {{baseUrl}}/api/tickets/5/comments
+Authorization: Bearer {{customerAcmeToken}}
+Content-Type: {{contentType}}
+
+{
+  "visibility": "PUBLIC",
+  "body": "Compartimos la informacion solicitada para continuar con la atencion."
+}
+
+### Crear comentario interno como customer
+POST {{baseUrl}}/api/tickets/5/comments
+Authorization: Bearer {{customerAcmeToken}}
+Content-Type: {{contentType}}
+
+{
+  "visibility": "INTERNAL",
+  "body": "Nota interna enviada desde el portal del cliente."
+}
+
+### Crear comentario interno como soporte
+POST {{baseUrl}}/api/tickets/3/comments
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "visibility": "INTERNAL",
+  "body": "Validar impacto colateral antes de ejecutar cambios masivos."
+}
+
+### Crear comentario en ticket cerrado
+POST {{baseUrl}}/api/tickets/7/comments
+Authorization: Bearer {{managerToken}}
+Content-Type: {{contentType}}
+
+{
+  "visibility": "PUBLIC",
+  "body": "Se agrega seguimiento posterior al cierre."
+}
